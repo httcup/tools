@@ -9,6 +9,61 @@
   var STORE = 'localtools:stars';
   var state = { q: '', cat: 'all' };
 
+  /* ---------- 后台排序：/admin/ 发布的配置，或本机未发布的草稿 ---------- */
+  function orderCats() {
+    try {
+      var raw = localStorage.getItem('toolkit:order-draft');
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (Array.isArray(d) && d.length && d[0].tools) return d;
+      }
+    } catch (e) { /* 坏草稿不影响首页 */ }
+    /* 只有 /admin/ 发布过配置才接管首页顺序；否则沿用 index.html 原有顺序 */
+    return window.TOOLKIT_ORDER_V1 ? (window.SIDEBAR_CATS || []) : [];
+  }
+
+  function applyOrder() {
+    var data = orderCats();
+    if (!data.length) return;
+    var chips = document.querySelector('.chips');
+    var secs = $$('section.cat[data-cat]');
+    var container = secs.length ? secs[0].parentNode : null;
+    /* 按 slug 建池再依次取用：同一个 slug 可能在两个分类里各有一张卡片 */
+    var pool = {};
+    $$('li[data-slug]').forEach(function (li) {
+      (pool[li.dataset.slug] = pool[li.dataset.slug] || []).push(li);
+    });
+
+    data.forEach(function (c) {
+      var list = c.tools || [];
+      var sec = document.querySelector('section.cat[data-cat="' + c.cat + '"]');
+      var grid = sec && sec.querySelector('ul.grid');
+      list.forEach(function (t) {
+        var li = (pool[t.slug] || []).shift();
+        if (!li) return;
+        li.dataset.cat = c.cat;
+        if (grid) grid.appendChild(li);
+      });
+      if (sec) {
+        var num = sec.querySelector('.num');
+        if (num) num.textContent = list.length + ' 个';
+        if (container) container.appendChild(sec);
+      }
+      var chip = chips && chips.querySelector('.chip[data-cat="' + c.cat + '"]');
+      if (chip) {
+        var b = chip.querySelector('b');
+        if (b) b.textContent = String(list.length);
+        chips.appendChild(chip);
+      }
+    });
+
+    var all = chips && chips.querySelector('.chip[data-cat="all"]');
+    if (all && chips.firstChild) chips.insertBefore(all, chips.firstChild);
+    var fav = document.getElementById('favs');
+    if (fav && container && container.firstChild) container.insertBefore(fav, container.firstChild);
+  }
+  applyOrder();
+
   var items = $$('li[data-slug]');
   var sections = $$('section.cat[data-cat]');
   var countEl = $('#count');

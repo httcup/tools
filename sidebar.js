@@ -274,11 +274,23 @@
     'dtc-ecommerce': 'DTC 电商'
   };
 
+  /* /admin/ 后台排序：有本机草稿时优先用草稿预览，否则用已发布的 SIDEBAR_CATS */
+  function getCats() {
+    try {
+      var raw = localStorage.getItem('toolkit:order-draft');
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (Array.isArray(d) && d.length && d[0].tools) return d;
+      }
+    } catch (e) { /* 坏草稿不影响导航 */ }
+    return window.SIDEBAR_CATS || [];
+  }
+
   function build() {
     var html = '<div class="sb-pop" role="dialog" aria-label="工具分类">';
     html += '<button type="button" class="sb-tile sb-active" data-cat="all" aria-pressed="true">' +
       '<span class="sb-tile-ico tile-all">' + TILE_ICONS.all + '</span><span class="sb-tile-name">全部工具</span></button>';
-    window.SIDEBAR_CATS.forEach(function (cat) {
+    getCats().forEach(function (cat) {
       var ico = TILE_ICONS[cat.cat] || TILE_ICONS.all;
       var name = TILE_NAMES[cat.cat] || cat.name;
       html += '<button type="button" class="sb-tile" data-cat="' + esc(cat.cat) + '" aria-pressed="false">' +
